@@ -21,7 +21,6 @@
                     縦: <span id="q-length" class="font-bold text-black">0</span>cm / 
                     横: <span id="q-width" class="font-bold text-black">0</span>cm / 
                     高さ: <span id="q-height" class="font-bold text-black">0</span>cm
-                    <br><span class="text-sm text-gray-500">(3辺合計: <span id="q-total-dim">0</span>cm)</span>
                 </div>
                 <div>⚖️ <span class="font-semibold">重さ:</span> <br>
                     <span id="q-weight" class="font-bold text-xl text-black">0</span> kg
@@ -35,7 +34,11 @@
 
         <div class="space-y-4 mb-6">
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">適用されるサイズ</label>
+                <label class="block text-sm font-medium text-gray-700 mb-1">1. 3辺の合計 (cm)</label>
+                <input type="number" id="user-total-dim" placeholder="例: 120" class="w-full p-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">2. 適用されるサイズ</label>
                 <select id="user-size" class="w-full p-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500">
                     <option value="">-- サイズを選択 --</option>
                     <option value="60">60サイズ</option>
@@ -45,10 +48,11 @@
                     <option value="140">140サイズ</option>
                     <option value="160">160サイズ</option>
                     <option value="180">180サイズ</option>
+                    <option value="200">200サイズ</option>
                 </select>
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">支払う料金 (円)</label>
+                <label class="block text-sm font-medium text-gray-700 mb-1">3. 支払う料金 (円)</label>
                 <input type="number" id="user-price" placeholder="例: 1250" class="w-full p-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500">
             </div>
             <button onclick="checkAnswer()" id="submit-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-md transition duration-200">
@@ -94,6 +98,7 @@
                             <tr><td class="p-2 border border-gray-200">140サイズ</td><td class="p-2 border border-gray-200">140cm以内</td><td class="p-2 border border-gray-200">20kgまで</td></tr>
                             <tr><td class="p-2 border border-gray-200">160サイズ</td><td class="p-2 border border-gray-200">160cm以内</td><td class="p-2 border border-gray-200">25kgまで</td></tr>
                             <tr><td class="p-2 border border-gray-200">180サイズ</td><td class="p-2 border border-gray-200">180cm以内</td><td class="p-2 border border-gray-200">30kgまで</td></tr>
+                            <tr><td class="p-2 border border-gray-200">200サイズ</td><td class="p-2 border border-gray-200">200cm以内</td><td class="p-2 border border-gray-200">30kgまで</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -135,7 +140,8 @@
             { size: 120, maxDim: 120, maxWeight: 15 },
             { size: 140, maxDim: 140, maxWeight: 20 },
             { size: 160, maxDim: 160, maxWeight: 25 },
-            { size: 180, maxDim: 180, maxWeight: 30 }
+            { size: 180, maxDim: 180, maxWeight: 30 },
+            { size: 200, maxDim: 200, maxWeight: 30 } // 200サイズ追加
         ];
 
         const regions = [
@@ -154,7 +160,8 @@
             120: [1950, 2050, 2150, 2300, 2550, 3500],
             140: [2300, 2400, 2500, 2650, 2900, 4150],
             160: [2650, 2750, 2850, 3000, 3250, 4800],
-            180: [3050, 3200, 3350, 3550, 3900, 5700]
+            180: [3050, 3200, 3350, 3550, 3900, 5700],
+            200: [3050, 3200, 3350, 3550, 3900, 5700] // 画像データに基づき180サイズと同額で設定
         };
 
         // 現在の問題の状態
@@ -163,8 +170,8 @@
 
         // サイズ判定関数
         function getCorrectSize(totalDim, weight) {
-            let dimSize = 180;
-            let weightSize = 180;
+            let dimSize = 200;
+            let weightSize = 200;
 
             for (let limit of sizeLimits) {
                 if (totalDim <= limit.maxDim) { dimSize = limit.size; break; }
@@ -179,15 +186,16 @@
         // 問題生成
         function generateQuestion() {
             // フォームと結果のリセット
+            document.getElementById("user-total-dim").value = "";
             document.getElementById("user-size").value = "";
             document.getElementById("user-price").value = "";
             document.getElementById("result-box").className = "hidden p-4 rounded-md mb-4 text-center font-bold text-lg";
             document.getElementById("submit-btn").disabled = false;
 
-            // ランダムに3辺を生成 (合計が180以内に収まるように調整)
-            const length = Math.floor(Math.random() * 50) + 10;
-            const width = Math.floor(Math.random() * 50) + 10;
-            const height = Math.floor(Math.random() * 40) + 5;
+            // ランダムに3辺を生成 (合計が200以内に収まるように調整)
+            const length = Math.floor(Math.random() * 60) + 10;
+            const width = Math.floor(Math.random() * 60) + 10;
+            const height = Math.floor(Math.random() * 50) + 5;
             const totalDim = length + width + height;
 
             // 重さをランダム生成 (最大30kg)
@@ -204,28 +212,29 @@
                 length, width, height, totalDim, weight, region, correctSize, correctPrice
             };
 
-            // 画面表示の更新
+            // 画面表示の更新 (3辺の合計は非表示)
             document.getElementById("q-length").innerText = length;
             document.getElementById("q-width").innerText = width;
             document.getElementById("q-height").innerText = height;
-            document.getElementById("q-total-dim").innerText = totalDim;
             document.getElementById("q-weight").innerText = weight;
             document.getElementById("q-region").innerText = region.name;
         }
 
         // 答え合わせ
         function checkAnswer() {
+            const userTotalDim = parseInt(document.getElementById("user-total-dim").value);
             const userSize = parseInt(document.getElementById("user-size").value);
             const userPrice = parseInt(document.getElementById("user-price").value);
 
-            if (!userSize || isNaN(userPrice)) {
-                alert("サイズと料金の両方を入力してください！");
+            if (isNaN(userTotalDim) || !userSize || isNaN(userPrice)) {
+                alert("3辺の合計、サイズ、料金のすべてを入力してください！");
                 return;
             }
 
             score.total++;
             document.getElementById("submit-btn").disabled = true;
 
+            const isDimCorrect = userTotalDim === currentQuestion.totalDim;
             const isSizeCorrect = userSize === currentQuestion.correctSize;
             const isPriceCorrect = userPrice === currentQuestion.correctPrice;
 
@@ -233,20 +242,36 @@
             const resultText = document.getElementById("result-text");
             const resultDetail = document.getElementById("result-detail");
 
-            if (isSizeCorrect && isPriceCorrect) {
+            if (isDimCorrect && isSizeCorrect && isPriceCorrect) {
                 score.correct++;
                 resultBox.className = "p-4 rounded-md mb-4 text-center font-bold text-lg bg-green-100 text-green-800";
-                resultText.innerText = "🎉 正解！ すばらしい！";
+                resultText.innerText = "🎉 完全正解！ すばらしい！";
             } else {
                 resultBox.className = "p-4 rounded-md mb-4 text-center font-bold text-lg bg-red-100 text-red-800";
-                resultText.innerText = "❌ 残念！ 不正解です";
+                resultText.innerText = "❌ 残念！ 不正解が含まれています";
+            }
+
+            // どこが間違っていたかもわかるように詳細を表示
+            let feedback = "";
+            if (!isDimCorrect) feedback += `❌3辺合計の計算（あなたの回答: ${userTotalDim}cm）<br>`;
+            if (!isSizeCorrect) feedback += `❌サイズの選択（あなたの回答: ${userSize}サイズ）<br>`;
+            if (!isPriceCorrect) feedback += `❌料金の計算（あなたの回答: ¥${userPrice}）<br>`;
+            
+            if (isDimCorrect && isSizeCorrect && isPriceCorrect) {
+                feedback = "すべての計算が完璧です！";
             }
 
             resultDetail.innerHTML = `
-                【正解】 <span class="font-bold text-base">${currentQuestion.correctSize}サイズ</span> / 
-                料金: <span class="font-bold text-base">¥${currentQuestion.correctPrice.toLocaleString()}</span><br>
-                <span class="text-xs text-gray-500">
-                (解説: 3辺合計 ${currentQuestion.totalDim}cm、重さ ${currentQuestion.weight}kg なので、大きい方の基準が適用されて ${currentQuestion.correctSize}サイズになります。)
+                <div class="text-left bg-white p-3 rounded border border-gray-200 mb-2">
+                    <p class="font-bold text-gray-700 mb-1">【判定結果詳細】</p>
+                    <p class="text-sm">${feedback}</p>
+                </div>
+                【正解】 <br>
+                3辺の合計: <span class="font-bold text-base text-blue-600">${currentQuestion.totalDim}cm</span> / 
+                サイズ: <span class="font-bold text-base text-blue-600">${currentQuestion.correctSize}サイズ</span> / 
+                料金: <span class="font-bold text-base text-blue-600">¥${currentQuestion.correctPrice.toLocaleString()}</span><br>
+                <span class="text-xs text-gray-500 block mt-2">
+                (解説: 縦${currentQuestion.length} + 横${currentQuestion.width} + 高さ${currentQuestion.height} = ${currentQuestion.totalDim}cm となります。重さ ${currentQuestion.weight}kg と比較して大きい方の基準が適用され、${currentQuestion.correctSize}サイズになります。)
                 </span>
             `;
 
