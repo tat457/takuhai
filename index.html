@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宅配便料金あてゲーム</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen py-8 px-4">
+
+    <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6 mb-6">
+        <h1 class="text-2xl font-bold text-center text-green-700 mb-6">📦 宅配便料金あてゲーム</h1>
+        
+        <div class="bg-green-50 border-l-4 border-green-500 p-4 mb-6 rounded-r">
+            <h2 class="font-bold text-lg text-green-900 mb-2">【問題】以下の荷物のサイズと送料を計算してください</h2>
+            <div class="grid grid-cols-2 gap-4 text-gray-700">
+                <div>📐 <span class="font-semibold">荷物の大きさ:</span> <br>
+                    縦: <span id="q-length" class="font-bold text-black">0</span>cm / 
+                    横: <span id="q-width" class="font-bold text-black">0</span>cm / 
+                    高さ: <span id="q-height" class="font-bold text-black">0</span>cm
+                    <br><span class="text-sm text-gray-500">(3辺合計: <span id="q-total-dim">0</span>cm)</span>
+                </div>
+                <div>⚖️ <span class="font-semibold">重さ:</span> <br>
+                    <span id="q-weight" class="font-bold text-xl text-black">0</span> kg
+                </div>
+                <div class="col-span-2 mt-2 pt-2 border-t border-green-200">
+                    📍 <span class="font-semibold">お届け先:</span> 
+                    <span id="q-region" class="font-bold text-lg text-green-800">???</span> (発地: 関東)
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y-4 mb-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">適用されるサイズ</label>
+                <select id="user-size" class="w-full p-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500">
+                    <option value="">-- サイズを選択 --</option>
+                    <option value="60">60サイズ</option>
+                    <option value="80">80サイズ</option>
+                    <option value="100">100サイズ</option>
+                    <option value="120">120サイズ</option>
+                    <option value="140">140サイズ</option>
+                    <option value="160">160サイズ</option>
+                    <option value="180">180サイズ</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">支払う料金 (円)</label>
+                <input type="number" id="user-price" placeholder="例: 1250" class="w-full p-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500">
+            </div>
+            <button onclick="checkAnswer()" id="submit-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-md transition duration-200">
+                答える
+            </button>
+        </div>
+
+        <div id="result-box" class="hidden p-4 rounded-md mb-4 text-center font-bold text-lg">
+            <p id="result-text"></p>
+            <p id="result-detail" class="text-sm font-normal text-gray-600 mt-2"></p>
+            <button onclick="generateQuestion()" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded transition duration-200 text-sm">
+                次の問題へ ➡️
+            </button>
+        </div>
+
+        <div class="text-right text-sm text-gray-500">
+            スコア: <span id="score-correct" class="font-bold text-green-600">0</span> / <span id="score-total">0</span>
+        </div>
+    </div>
+
+    <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-md overflow-hidden p-4">
+        <details class="group">
+            <summary class="flex justify-between items-center font-semibold cursor-pointer select-none text-gray-700">
+                <span>📊 カンペ（サイズ・料金表を表示する）</span>
+                <span class="transition group-open:rotate-180">▼</span>
+            </summary>
+            <div class="mt-4 space-y-6 text-xs text-gray-600 overflow-x-auto">
+                <div>
+                    <h3 class="font-bold text-sm text-gray-800 mb-1">【サイズ・重量制限】</h3>
+                    <table class="w-full text-left border-collapse border border-gray-200">
+                        <thead>
+                            <tr class="bg-gray-100">
+                                <th class="p-2 border border-gray-200">サイズ</th>
+                                <th class="p-2 border border-gray-200">3辺の合計</th>
+                                <th class="p-2 border border-gray-200">重さの制限</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="p-2 border border-gray-200">60サイズ</td><td class="p-2 border border-gray-200">60cm以内</td><td class="p-2 border border-gray-200">2kgまで</td></tr>
+                            <tr><td class="p-2 border border-gray-200">80サイズ</td><td class="p-2 border border-gray-200">80cm以内</td><td class="p-2 border border-gray-200">5kgまで</td></tr>
+                            <tr><td class="p-2 border border-gray-200">100サイズ</td><td class="p-2 border border-gray-200">100cm以内</td><td class="p-2 border border-gray-200">10kgまで</td></tr>
+                            <tr><td class="p-2 border border-gray-200">120サイズ</td><td class="p-2 border border-gray-200">120cm以内</td><td class="p-2 border border-gray-200">15kgまで</td></tr>
+                            <tr><td class="p-2 border border-gray-200">140サイズ</td><td class="p-2 border border-gray-200">140cm以内</td><td class="p-2 border border-gray-200">20kgまで</td></tr>
+                            <tr><td class="p-2 border border-gray-200">160サイズ</td><td class="p-2 border border-gray-200">160cm以内</td><td class="p-2 border border-gray-200">25kgまで</td></tr>
+                            <tr><td class="p-2 border border-gray-200">180サイズ</td><td class="p-2 border border-gray-200">180cm以内</td><td class="p-2 border border-gray-200">30kgまで</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm text-gray-800 mb-1">【地域別料金表】(発地: 関東)</h3>
+                    <table class="w-full text-left border-collapse border border-gray-200 whitespace-nowrap">
+                        <thead>
+                            <tr class="bg-gray-100">
+                                <th class="p-2 border border-gray-200">サイズ</th>
+                                <th class="p-2 border border-gray-200">同一(関東)</th>
+                                <th class="p-2 border border-gray-200">近隣(東北/信越/北陸/中部)</th>
+                                <th class="p-2 border border-gray-200">中距離(関西)</th>
+                                <th class="p-2 border border-gray-200">遠距離(中国/四国)</th>
+                                <th class="p-2 border border-gray-200">広域(北海道/九州)</th>
+                                <th class="p-2 border border-gray-200">離島(沖縄)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="p-2 border border-gray-200 font-bold">60</td><td class="p-2 border border-gray-200">¥950</td><td class="p-2 border border-gray-200">¥1,050</td><td class="p-2 border border-gray-200">¥1,150</td><td class="p-2 border border-gray-200">¥1,300</td><td class="p-2 border border-gray-200">¥1,550</td><td class="p-2 border border-gray-200">¥1,600</td></tr>
+                            <tr><td class="p-2 border border-gray-200 font-bold">80</td><td class="p-2 border border-gray-200">¥1,250</td><td class="p-2 border border-gray-200">¥1,350</td><td class="p-2 border border-gray-200">¥1,450</td><td class="p-2 border border-gray-200">¥1,600</td><td class="p-2 border border-gray-200">¥1,850</td><td class="p-2 border border-gray-200">¥2,200</td></tr>
+                            <tr><td class="p-2 border border-gray-200 font-bold">100</td><td class="p-2 border border-gray-200">¥1,600</td><td class="p-2 border border-gray-200">¥1,700</td><td class="p-2 border border-gray-200">¥1,800</td><td class="p-2 border border-gray-200">¥1,950</td><td class="p-2 border border-gray-200">¥2,200</td><td class="p-2 border border-gray-200">¥2,850</td></tr>
+                            <tr><td class="p-2 border border-gray-200 font-bold">120</td><td class="p-2 border border-gray-200">¥1,950</td><td class="p-2 border border-gray-200">¥2,050</td><td class="p-2 border border-gray-200">¥2,150</td><td class="p-2 border border-gray-200">¥2,300</td><td class="p-2 border border-gray-200">¥2,550</td><td class="p-2 border border-gray-200">¥3,500</td></tr>
+                            <tr><td class="p-2 border border-gray-200 font-bold">140</td><td class="p-2 border border-gray-200">¥2,300</td><td class="p-2 border border-gray-200">¥2,400</td><td class="p-2 border border-gray-200">¥2,500</td><td class="p-2 border border-gray-200">¥2,650</td><td class="p-2 border border-gray-200">¥2,900</td><td class="p-2 border border-gray-200">¥4,150</td></tr>
+                            <tr><td class="p-2 border border-gray-200 font-bold">160</td><td class="p-2 border border-gray-200">¥2,650</td><td class="p-2 border border-gray-200">¥2,750</td><td class="p-2 border border-gray-200">¥2,850</td><td class="p-2 border border-gray-200">¥3,000</td><td class="p-2 border border-gray-200">¥3,250</td><td class="p-2 border border-gray-200">¥4,800</td></tr>
+                            <tr><td class="p-2 border border-gray-200 font-bold">180</td><td class="p-2 border border-gray-200">¥3,050</td><td class="p-2 border border-gray-200">¥3,200</td><td class="p-2 border border-gray-200">¥3,350</td><td class="p-2 border border-gray-200">¥3,550</td><td class="p-2 border border-gray-200">¥3,900</td><td class="p-2 border border-gray-200">¥5,700</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </details>
+    </div>
+
+    <script>
+        // データの定義
+        const sizeLimits = [
+            { size: 60, maxDim: 60, maxWeight: 2 },
+            { size: 80, maxDim: 80, maxWeight: 5 },
+            { size: 100, maxDim: 100, maxWeight: 10 },
+            { size: 120, maxDim: 120, maxWeight: 15 },
+            { size: 140, maxDim: 140, maxWeight: 20 },
+            { size: 160, maxDim: 160, maxWeight: 25 },
+            { size: 180, maxDim: 180, maxWeight: 30 }
+        ];
+
+        const regions = [
+            { name: "同一地域内(関東内)", index: 0 },
+            { name: "近隣地域(東北/信越/北陸/中部)", index: 1 },
+            { name: "中距離(関西)", index: 2 },
+            { name: "遠距離(中国/四国)", index: 3 },
+            { name: "広域遠距離(北海道/九州)", index: 4 },
+            { name: "離島(沖縄)", index: 5 }
+        ];
+
+        const priceTable = {
+            60:  [950,  1050, 1150, 1300, 1550, 1600],
+            80:  [1250, 1350, 1450, 1600, 1850, 2200],
+            100: [1600, 1700, 1800, 1950, 2200, 2850],
+            120: [1950, 2050, 2150, 2300, 2550, 3500],
+            140: [2300, 2400, 2500, 2650, 2900, 4150],
+            160: [2650, 2750, 2850, 3000, 3250, 4800],
+            180: [3050, 3200, 3350, 3550, 3900, 5700]
+        };
+
+        // 現在の問題の状態
+        let currentQuestion = {};
+        let score = { correct: 0, total: 0 };
+
+        // サイズ判定関数
+        function getCorrectSize(totalDim, weight) {
+            let dimSize = 180;
+            let weightSize = 180;
+
+            for (let limit of sizeLimits) {
+                if (totalDim <= limit.maxDim) { dimSize = limit.size; break; }
+            }
+            for (let limit of sizeLimits) {
+                if (weight <= limit.maxWeight) { weightSize = limit.size; break; }
+            }
+            // 大きい方のサイズを適用
+            return Math.max(dimSize, weightSize);
+        }
+
+        // 問題生成
+        function generateQuestion() {
+            // フォームと結果のリセット
+            document.getElementById("user-size").value = "";
+            document.getElementById("user-price").value = "";
+            document.getElementById("result-box").className = "hidden p-4 rounded-md mb-4 text-center font-bold text-lg";
+            document.getElementById("submit-btn").disabled = false;
+
+            // ランダムに3辺を生成 (合計が180以内に収まるように調整)
+            const length = Math.floor(Math.random() * 50) + 10;
+            const width = Math.floor(Math.random() * 50) + 10;
+            const height = Math.floor(Math.random() * 40) + 5;
+            const totalDim = length + width + height;
+
+            // 重さをランダム生成 (最大30kg)
+            const weight = Math.floor(Math.random() * 29) + 1;
+
+            // 地域をランダム選択
+            const region = regions[Math.floor(Math.random() * regions.length)];
+
+            // 正解を計算
+            const correctSize = getCorrectSize(totalDim, weight);
+            const correctPrice = priceTable[correctSize][region.index];
+
+            currentQuestion = {
+                length, width, height, totalDim, weight, region, correctSize, correctPrice
+            };
+
+            // 画面表示の更新
+            document.getElementById("q-length").innerText = length;
+            document.getElementById("q-width").innerText = width;
+            document.getElementById("q-height").innerText = height;
+            document.getElementById("q-total-dim").innerText = totalDim;
+            document.getElementById("q-weight").innerText = weight;
+            document.getElementById("q-region").innerText = region.name;
+        }
+
+        // 答え合わせ
+        function checkAnswer() {
+            const userSize = parseInt(document.getElementById("user-size").value);
+            const userPrice = parseInt(document.getElementById("user-price").value);
+
+            if (!userSize || isNaN(userPrice)) {
+                alert("サイズと料金の両方を入力してください！");
+                return;
+            }
+
+            score.total++;
+            document.getElementById("submit-btn").disabled = true;
+
+            const isSizeCorrect = userSize === currentQuestion.correctSize;
+            const isPriceCorrect = userPrice === currentQuestion.correctPrice;
+
+            const resultBox = document.getElementById("result-box");
+            const resultText = document.getElementById("result-text");
+            const resultDetail = document.getElementById("result-detail");
+
+            if (isSizeCorrect && isPriceCorrect) {
+                score.correct++;
+                resultBox.className = "p-4 rounded-md mb-4 text-center font-bold text-lg bg-green-100 text-green-800";
+                resultText.innerText = "🎉 正解！ すばらしい！";
+            } else {
+                resultBox.className = "p-4 rounded-md mb-4 text-center font-bold text-lg bg-red-100 text-red-800";
+                resultText.innerText = "❌ 残念！ 不正解です";
+            }
+
+            resultDetail.innerHTML = `
+                【正解】 <span class="font-bold text-base">${currentQuestion.correctSize}サイズ</span> / 
+                料金: <span class="font-bold text-base">¥${currentQuestion.correctPrice.toLocaleString()}</span><br>
+                <span class="text-xs text-gray-500">
+                (解説: 3辺合計 ${currentQuestion.totalDim}cm、重さ ${currentQuestion.weight}kg なので、大きい方の基準が適用されて ${currentQuestion.correctSize}サイズになります。)
+                </span>
+            `;
+
+            // スコア更新
+            document.getElementById("score-correct").innerText = score.correct;
+            document.getElementById("score-total").innerText = score.total;
+        }
+
+        // 初回起動
+        generateQuestion();
+    </script>
+</body>
+</html>
